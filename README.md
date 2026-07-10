@@ -61,10 +61,20 @@ header — `SnapnoteAPI.apiFetch` already adds this automatically as long as
 | DELETE | `/api/entries/:id` | — | Requires auth |
 | GET | `/api/categories` | — | Requires auth. Returns `{ categories: [{ label, count }] }`, sorted by count |
 
-## Deploying
+## Deploying to Vercel
 
-This is a standard long-running Express server, so it's a more natural fit
-for a host like Render or Railway than for Vercel's serverless functions
-(Vercel can run Express, but as stateless functions — fine, just a different
-mental model than "one process listening on a port"). Either way: set the
-same three env vars from `.env.example` in your host's dashboard.
+`api/index.js` and `vercel.json` wrap the same Express app as a single
+serverless function — Express's own routing and `express.static("public")`
+handle everything internally, so no separate static-hosting config is needed.
+
+1. Push this project to a GitHub repo.
+2. On [vercel.com](https://vercel.com), **Add New → Project**, import the repo.
+3. Framework preset: **Other** (it's not Next.js). Build and output settings can stay default — there's no build step.
+4. Add the same env vars from `.env.example` under **Settings → Environment Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `ANTHROPIC_API_KEY`.
+5. Deploy. Vercel gives you a `*.vercel.app` URL — open `/login.html` on it to test.
+
+Note: Vercel serverless functions have a duration limit (10s on Hobby by
+default). A single Haiku vision call is normally a few seconds, so this is
+fine for personal use, but if uploads start timing out under load, that's the
+first thing to check (Vercel Pro allows raising it).
+

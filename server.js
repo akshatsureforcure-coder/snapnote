@@ -30,6 +30,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`Snapnote backend running at http://localhost:${PORT}`);
-});
+
+// Vercel invokes the exported app directly as a serverless function and
+// sets process.env.VERCEL — it never needs (or wants) a listening port.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Snapnote backend running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;
