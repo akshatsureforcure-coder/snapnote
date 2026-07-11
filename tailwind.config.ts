@@ -1,0 +1,85 @@
+import type { Config } from "tailwindcss";
+
+// Design tokens ported 1:1 from the Stitch "Warm Minimalism" export
+// (see /design-reference/warm_minimalism/DESIGN.md in the project you generated)
+const config: Config = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {
+      colors: {
+        surface: "#fff8ef",
+        "surface-dim": "#dfd9d0",
+        "surface-bright": "#fff8ef",
+        "surface-container-lowest": "#ffffff",
+        "surface-container-low": "#f9f3ea",
+        "surface-container": "#f3ede4",
+        "surface-container-high": "#ede7de",
+        "surface-container-highest": "#e8e2d9",
+        "on-surface": "#1d1b16",
+        "on-surface-variant": "#53433d",
+        "inverse-surface": "#33302a",
+        "inverse-on-surface": "#f6f0e7",
+        outline: "#86736c",
+        "outline-variant": "#d9c2b9",
+        "surface-tint": "#8f4c2f",
+        primary: "#8c4a2d",
+        "on-primary": "#ffffff",
+        "primary-container": "#aa6243",
+        "on-primary-container": "#fffbff",
+        "inverse-primary": "#ffb597",
+        secondary: "#5f5e5b",
+        "on-secondary": "#ffffff",
+        "secondary-container": "#e5e2dd",
+        "on-secondary-container": "#656461",
+        tertiary: "#5c5c5c",
+        "on-tertiary": "#ffffff",
+        error: "#ba1a1a",
+        "on-error": "#ffffff",
+        "error-container": "#ffdad6",
+        "on-error-container": "#93000a",
+        background: "#fff8ef",
+        "on-background": "#1d1b16",
+        "surface-variant": "#e8e2d9",
+      },
+      fontFamily: {
+        sans: ["Inter", "sans-serif"],
+      },
+      fontSize: {
+        display: ["40px", { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "headline-md": ["20px", { lineHeight: "28px", fontWeight: "500" }],
+        "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+        "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+        "label-md": ["14px", { lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "500" }],
+        "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "500" }],
+      },
+      spacing: {
+        base: "8px",
+        xs: "4px",
+        sm: "12px",
+        md: "24px",
+        lg: "40px",
+        xl: "64px",
+        gutter: "16px",
+        "margin-mobile": "20px",
+      },
+      maxWidth: {
+        "content": "1200px",
+      },
+      borderRadius: {
+        sm: "0.25rem",
+        DEFAULT: "0.5rem",
+        md: "0.75rem",
+        lg: "1rem",
+        xl: "1.5rem",
+      },
+      boxShadow: {
+        card: "0 4px 20px rgba(61,51,45,0.04)",
+        float: "0 8px 30px rgba(61,51,45,0.08)",
+      },
+    },
+  },
+  plugins: [],
+};
+export default config;

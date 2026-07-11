@@ -1,80 +1,127 @@
-# Snapnote backend (Node.js / Express)
+# SnapNote
 
-Pairs with the Stitch-exported screens in `public/`. Handles auth, image upload,
-AI categorization (Claude Haiku 4.5), and storage (Supabase).
+A personal photo & screenshot journal. Save a photo or screenshot, and AI
+suggests a caption and category so you always remember why you kept it.
 
-## Setup
+Built with Next.js 14 (App Router) + Supabase (auth, database, storage) +
+Claude (vision) for auto-captioning. Design ported 1:1 from the Stitch
+"Warm Minimalism" export in `design-reference/`.
 
-1. `npm install`
-2. Copy `.env.example` to `.env` and fill in your Supabase keys. `ANTHROPIC_API_KEY` is optional — leave it blank to skip AI tagging for now (every entry saves as "Other"); add it later to turn on real categorization, no code changes needed.
-3. In the Supabase SQL editor, run `schema.sql` — creates the `entries` table,
-   the `entries` storage bucket, and row-level security policies.
-4. In Supabase Auth settings, decide whether email confirmation is required
-   (if it is, `/api/auth/signup` returns `session: null` until the user confirms).
-5. `npm run dev` — serves both the API and the static screens at `http://localhost:3001`.
+---
 
-Open `http://localhost:3001/login.html` to start.
+## 1. Create your Supabase project
 
-## What's already wired
+1. Go to **supabase.com** → sign in (GitHub login is fastest) → **New project**.
+2. Pick an organization, name it `snapnote`, set a database password (save it
+   somewhere — you won't need it day-to-day, but keep it), pick the region
+   closest to you, and click **Create new project**. Takes ~2 minutes to spin up.
+3. Once it's ready, open the project → left sidebar → **SQL Editor** →
+   **New query**.
+4. Open `supabase/schema.sql` from this project, copy the whole file, paste
+   it into the SQL editor, and click **Run**. This creates the `photos` and
+   `categories` tables, locks them down so each person only sees their own
+   data (row-level security), and creates the private `photos` storage
+   bucket with matching access rules.
+5. Left sidebar → **Project Settings** → **API**. You'll need two values from
+   this page in step 3 below:
+   - **Project URL**
+   - **anon public** key (NOT the `service_role` key — never expose that one)
+6. Email/password auth is on by default, so there's nothing else to flip on.
+   (Left sidebar → **Authentication** → **Providers** if you ever want to
+   double check.)
 
-- **`login.html`** — Continue button calls `/api/auth/login` or `/api/auth/signup`
-  depending on the toggle state, stores the returned access token in
-  `localStorage`, and redirects to `home.html`.
-- **`capture.html`** — the two action buttons now open a real file picker
-  (camera button uses `capture="environment"` to open the device camera on
-  mobile). On file select, it uploads to `/api/entries`, shows the real
-  AI-suggested category, and the note field's contents get saved via `PATCH`
-  when you tap Save — then it redirects to `photo-detail.html` to finalize
-  the caption.
+## 2. Get an Anthropic API key
 
-Both use `public/js/api.js` — a small global `SnapnoteAPI` helper (`apiFetch`,
-`getToken`/`setToken`/`clearToken`) that every page can call.
+1. Go to **console.anthropic.com** → sign in → **API Keys** → **Create Key**.
+2. Copy it immediately (you won't be able to see it again). It starts with
+   `sk-ant-...`.
+3. This key is billed per use, but the app uses Claude Haiku for image
+   analysis, which is inexpensive — a good fit given how infrequently you'll
+   be capturing images.
 
-## What still needs wiring
+## 3. Configure the project
 
-The other three screens currently show Stitch's placeholder/mock data. Same
-pattern as `login.html` and `capture.html` — call the endpoint, replace the
-static markup with the response:
+```bash
+cp .env.example .env.local
+```
 
-| Screen | Endpoint(s) to call | Notes |
-|---|---|---|
-| `home.html` | `GET /api/entries` for the grid, `GET /api/categories` for the filter chips | Re-fetch `/api/entries?category=X` when a chip is tapped |
-| `categories.html` | `GET /api/categories` | The search box can filter the returned list client-side — no endpoint needed for that part |
-| `photo-detail.html` | `GET /api/entries/:id` on load, `PATCH /api/entries/:id` on caption/note edit, `DELETE /api/entries/:id` for the delete action | Read `id` from the URL query string (`?id=...`), same as the redirect from `capture.html` |
-| `profile.html` | `GET /api/auth/me` | For a sign-out button: call `SnapnoteAPI.clearToken()` then redirect to `login.html` |
+Open `.env.local` and fill in the three values:
 
-All endpoints except `/api/auth/*` require the `Authorization: Bearer <token>`
-header — `SnapnoteAPI.apiFetch` already adds this automatically as long as
-`setToken` was called after login.
+```
+NEXT_PUBLIC_SUPABASE_URL=<your Project URL>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<your anon public key>
+ANTHROPIC_API_KEY=<your sk-ant-... key>
+```
 
-## API reference
+## 4. Run it locally
 
-| Method | Path | Body / query | Notes |
-|---|---|---|---|
-| POST | `/api/auth/signup` | `{ email, password }` | Returns `{ user, session }` — `session` is `null` if email confirmation is pending |
-| POST | `/api/auth/login` | `{ email, password }` | Returns `{ user, session }` |
-| GET | `/api/auth/me` | — | Requires auth. Returns `{ user }` |
-| POST | `/api/entries` | `multipart/form-data`: `image` (file), `note`, `sourceType` (`camera`\|`upload`\|`screenshot`) | Requires auth. Uploads image, tags it with Claude, saves the entry |
-| GET | `/api/entries` | `?category=Food&q=lasagna` | Requires auth. Both filters optional and combinable |
-| GET | `/api/entries/:id` | — | Requires auth |
-| PATCH | `/api/entries/:id` | any of `{ caption, note, user_tags }` | Requires auth |
-| DELETE | `/api/entries/:id` | — | Requires auth |
-| GET | `/api/categories` | — | Requires auth. Returns `{ categories: [{ label, count }] }`, sorted by count |
+You'll need Node.js 18+ installed.
 
-## Deploying to Vercel
+```bash
+npm install
+npm run dev
+```
 
-`api/index.js` and `vercel.json` wrap the same Express app as a single
-serverless function — Express's own routing and `express.static("public")`
-handle everything internally, so no separate static-hosting config is needed.
+Open **http://localhost:3000** — you'll land on the login screen. Click
+**Sign Up**, create an account with any email + password (Supabase will send
+a confirmation email — check your inbox, click the link, then come back and
+log in).
+
+## 5. Try the flow
+
+1. Tap **+** → **Upload Screenshot** (or **Take Photo** on your phone).
+2. Watch the caption field fill in with an AI suggestion — edit it if you
+   want, tweak the category, hit **Save**.
+3. It lands in your Home gallery, filterable by category.
+4. **Categories** tab → rename or merge tags as they pile up.
+
+## 6. Deploy it (Vercel)
 
 1. Push this project to a GitHub repo.
-2. On [vercel.com](https://vercel.com), **Add New → Project**, import the repo.
-3. Framework preset: **Other** (it's not Next.js). Build and output settings can stay default — there's no build step.
-4. Add the same env vars from `.env.example` under **Settings → Environment Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `ANTHROPIC_API_KEY`.
-5. Deploy. Vercel gives you a `*.vercel.app` URL — open `/login.html` on it to test.
+2. Go to **vercel.com** → **New Project** → import the repo.
+3. In the project's **Environment Variables** settings, add the same three
+   values from `.env.local`.
+4. Deploy. Vercel gives you a `https://your-app.vercel.app` URL — that's
+   installable on your phone as a PWA-like bookmark (Add to Home Screen)
+   for quick camera access.
 
-Note: Vercel serverless functions have a duration limit (10s on Hobby by
-default). A single Haiku vision call is normally a few seconds, so this is
-fine for personal use, but if uploads start timing out under load, that's the
-first thing to check (Vercel Pro allows raising it).
+---
 
+## Project structure
+
+```
+src/
+  app/
+    login/, signup/            — auth screens
+    (app)/home/                — gallery + filters
+    (app)/capture/             — take/upload + AI caption+category
+    (app)/photo/[id]/          — detail view, edit/delete/share
+    (app)/categories/          — rename/merge categories
+    (app)/profile/             — account + stats + sign out
+    api/analyze/                — calls Claude vision, returns suggestion
+  components/                  — shared UI (nav, cards, chips, FAB)
+  lib/
+    supabase/                  — browser + server Supabase clients
+    anthropic.ts                — Claude vision call + prompt
+    types.ts
+  middleware.ts                 — route protection, session refresh
+supabase/schema.sql             — tables, RLS policies, storage bucket
+design-reference/                — the original Stitch design tokens
+```
+
+## Notes & things you might want to change
+
+- **Model**: `src/lib/anthropic.ts` uses `claude-haiku-4-5-20251001` to keep
+  cost near zero. Swap to `claude-sonnet-5` there if you want noticeably
+  richer captions and don't mind paying a bit more per capture.
+- **Image size**: there's no client-side compression yet. If phone camera
+  photos feel slow to upload/analyze, adding a resize step before upload
+  (e.g. canvas-based downscale to ~1600px) is the next thing worth adding.
+- **Sharing**: the Share button uses signed URLs that expire after an hour —
+  fine for quick shares, not for permanent links. If you want permanent
+  shareable links, the `photos` bucket would need a public (or longer-lived
+  signed-URL) path for shared items specifically.
+- **Invite-only**: signup is currently open to anyone with the URL. If you
+  want it locked to just you + a few people, the cleanest option is
+  disabling public signup in Supabase Auth settings and inviting people
+  manually from the Supabase dashboard instead.
